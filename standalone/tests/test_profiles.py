@@ -19,4 +19,8 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(executable_profile("KE2Feed.exe"),"feed")
         self.assertEqual(executable_profile("WhiteGamma.exe"),"whitegamma")
         self.assertEqual(executable_profile("GammaSimulator.exe"),"simulator")
+    def test_feed_owns_normal_ke2_lan_compatibility_port(self):
+        ports={"publish":19002,"raw":19001,"routed":19004,"routed_raw":19005,
+               "tester":19003,"indicative":18100,"compat":9002}
+        self.assertEqual(owned_ports("feed",ports)["compat"],9002)
 if __name__=="__main__":unittest.main()

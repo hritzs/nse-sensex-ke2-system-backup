@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KE2 Feed</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101722;color:#dfe8f3;font:14px system-ui}
+nav{display:flex;align-items:center;gap:8px;padding:12px 20px;background:#1e2b3e;flex-wrap:wrap}
+nav strong{font-size:18px;margin-right:14px}button{background:#2c4360;color:white;border:1px solid #4d6687;border-radius:5px;padding:9px 12px;cursor:pointer}
+button:disabled{opacity:.45;cursor:wait}#connection{margin-left:auto;color:#a8bacd}main{padding:24px;max-width:1200px;margin:auto}
+h1{font-size:26px}h2{font-size:18px;margin-top:28px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.card{padding:18px;border:1px solid #35465c;border-radius:8px;background:#182234}.card h3{margin:0 0 10px;font-size:15px}
+.state{font-size:19px;margin-bottom:8px}.detail{color:#a8bacd;overflow-wrap:anywhere}.warning{color:#ffd47b}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:12px 8px;border-bottom:1px solid #35465c}
+textarea{width:100%;height:390px;background:#080f18;color:#cfe5fa;font:13px monospace;padding:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}code{overflow-wrap:anywhere}iframe{width:100%;height:calc(100vh - 70px);border:0;background:white}
+#message{padding:0 24px;color:#ffd47b}a{color:#a5d6ff}[hidden]{display:none!important}
+</style>
+<nav><strong>KE2 Feed</strong><button onclick="page('overview')">Feed status</button>
+<button id="indicativeButton" onclick="service('indicative')" disabled>Indicative</button>
+<button id="testerButton" onclick="service('tester','/docs')" disabled>API tester</button>
+<button onclick="page('settingsPanel')">Settings / peers</button><button onclick="post('/api/shutdown')">Stop and exit</button><span id="connection">Starting...</span></nav>
+<p id="message" role="status"></p><iframe id="frame" title="KE2 service" hidden></iframe>
+<main id="overview"><h1>Market feed</h1><p>Native NSE and BSE decoding, verified peer failover, indicative prices and API testing.</p>
+<p>Closing this application window stops the KE2 feed and its services.</p>
+<div id="streams" class="cards"></div><h2>Services</h2><table><thead><tr><th>Service</th><th>Status</th></tr></thead><tbody id="workers"></tbody></table>
+<h2>Connections</h2><p>KE2 WebSocket: <code id="feedAddress">Starting...</code></p>
+<p id="compatibilityLine" hidden>Existing LAN clients: <code id="compatibilityAddress"></code></p><p>Native peer publisher: <code id="peerAddress">Starting...</code></p>
+<h2>Automatic backup feeds</h2><p id="failoverStatus" class="warning">Discovering backup feed PCs...</p>
+<h2>Reference inputs</h2><p id="bodStatus">Loading...</p><p class="warning">Live prices require exchange multicast access or a matching native peer. Service readiness does not establish fresh prices.</p>
+<h2>Feed errors</h2><p id="errors">Loading...</p></main>
+<main id="settingsPanel" hidden><h1>Settings and peer sources</h1>
+<p>Set <code>interface</code> to the feed-facing IPv4 address. List native peers in priority order and configure accessible master and bhavcopy paths in <code>input_sources</code>.</p>
+<p>Automatic LAN discovery is enabled by default (<code>"auto_discover": true</code>). Run this updated KE2 app on the other PCs; compatible native publishers on the same LAN are found automatically using UDP port 19006. No backup IP list is required. Manual <code>peers</code> remain available for other subnets.</p>
+<p>Peer example: <code>{"name":"desk-b","raw_url":"ws://192.168.1.22:19001/ke2-source"}</code></p>
+<p>Keep KE2Feed open on each backup PC. Automatic discovery checks each publisher before it can supply data. You may also add LAN IPs in <code>peers</code> below and save. Local quotes are preferred; a stale or disconnected source switches to a fresh verified backup independently for each stream. Local feed resumes after continuous recovery. Backups must use matching instrument masters. Clients keep this PC\'s port 9002 throughout switching. If this application or PC stops, clients must reconnect to another PC themselves.</p>
+<div class="actions"><button onclick="loadSettings()">Reload settings</button><button onclick="saveSettings()">Save and restart KE2 services</button>
+<button onclick="post('/api/refresh')">Refresh inputs</button><button onclick="post('/api/restart')">Restart KE2 services</button>
+<button onclick="post('/api/shutdown')">Stop and exit</button></div><textarea id="settings" spellcheck="false" aria-label="KE2 settings"></textarea></main>
+<script src="/app-window.js"></script>
+<script>
+let ports={},loaded=false,backupConfig={peers:[],stale_seconds:10,recovery_seconds:15};const labels={NSE:'NSE F&O',BSE:'BSE F&O',BSE_INDEX:'BSE indices'};
+function page(id){document.querySelector('#frame').hidden=true;for(const key of ['overview','settingsPanel'])document.getElementById(key).hidden=key!==id}
+function service(key,path='/'){if(!ports[key])return;for(const id of ['overview','settingsPanel'])document.getElementById(id).hidden=true;const f=document.querySelector('#frame');f.hidden=false;f.src='http://127.0.0.1:'+ports[key]+path}
+async function post(url,body){try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});const v=await r.json();document.querySelector('#message').textContent=r.ok?(url==='/api/shutdown'?'Stopping KE2 services...':'Request accepted.'):JSON.stringify(v);if(r.ok&&url==='/api/shutdown')window.close();return r.ok}catch(e){document.querySelector('#message').textContent=e.message;return false}}
+async function loadSettings(){const r=await fetch('/api/settings');if(!r.ok)throw Error('Unable to load settings');backupConfig=await r.json();document.querySelector('#settings').value=JSON.stringify(backupConfig,null,2)}
+async function saveSettings(){try{if(await post('/api/settings',JSON.parse(document.querySelector('#settings').value)))await loadSettings()}catch(e){document.querySelector('#message').textContent=e.message}}
+function text(tag,value,className){const e=document.createElement(tag);e.textContent=value;if(className)e.className=className;return e}
+async function poll(){try{const r=await fetch('/api/status');if(!r.ok)throw Error('Control unavailable');const s=await r.json();ports=s.ports;
+document.querySelector('#connection').textContent=s.running?'KE2 services started':'Waiting for KE2 services';
+const cards=document.querySelector('#streams');cards.replaceChildren();for(const [key,label] of Object.entries(labels)){const selected=s.feed?.selected?.[key];const source=selected?s.feed?.sources?.[selected]:s.feed?.sources?.local;const card=text('section','','card');card.append(text('h3',label),text('div',selected?'Source: '+selected:'No fresh source','state'),text('div',source?.error||(selected?'Fresh source selected.':s.feed?.last_ltp?.retained_contracts?'Last observed LTP retained; waiting for fresh market data.':'Waiting for valid market data.'),'detail'));cards.append(card)}
+const workers=document.querySelector('#workers');workers.replaceChildren();for(const [name,label] of Object.entries({feed:'Decoder and KE2 feed',indicative:'Indicative server',tester:'API tester'})){const p=s.services?.[name];const row=document.createElement('tr');row.append(text('td',label),text('td',p?(p.exit_code===null?'Running':'Exited: '+p.exit_code):'Waiting'));workers.append(row)}
+document.querySelector('#feedAddress').textContent='ws://FEED_PC_IP:'+ports.publish+'/';
+document.querySelector('#compatibilityLine').hidden=!ports.compat;document.querySelector('#compatibilityAddress').textContent=ports.compat?'ws://FEED_PC_IP:'+ports.compat+'/':'';document.querySelector('#peerAddress').textContent='ws://FEED_PC_IP:'+ports.raw+'/ke2-source';
+const bod=s.bod;document.querySelector('#bodStatus').textContent=bod?'BOD date: '+bod.trade_date+'. Last checked: '+(bod.last_checked_at||bod.completed_at||'unknown')+'. '+(bod.refresh_enabled?'Daily refresh enabled; inputs checked every minute after '+(backupConfig.bod_time_ist||'08:45')+' IST.':'Automatic refresh is not configured.')+' '+Object.entries(bod.bhavcopy_trade_dates||{}).map(([k,v])=>k+': '+v).join('; ')+' '+(bod.warnings||[]).join(' '):'No validated reference snapshot yet.';
+const errors=[...(s.feed?.discovery?.error?[s.feed.discovery.error]:[]),...Object.values(s.errors||{}),...Object.entries(s.feed?.sources||{}).filter(([k,v])=>v.error).map(([k,v])=>k+': '+v.error)];document.querySelector('#errors').textContent=errors.length?errors.join(' | '):'No reported feed errors.';
+document.querySelector('#indicativeButton').disabled=!ports.indicative;document.querySelector('#testerButton').disabled=!ports.tester;
+if(!loaded){await loadSettings();loaded=true}
+const discovery=s.feed?.discovery;const backups=[...(backupConfig.peers||[]),...(discovery?.peers||[])];const ready=backups.filter(p=>{const v=s.feed?.sources?.[p.name];return v?.verified&&v?.connected&&Object.values(v.age_seconds||{}).some(age=>age<=(s.feed?.stale_seconds??backupConfig.stale_seconds??10))});
+const failover=document.querySelector('#failoverStatus');const automatic=backupConfig.auto_discover!==false;failover.textContent=(automatic?(discovery?.active?'Automatic LAN discovery active. ':'Automatic LAN discovery starting or unavailable. '):'Automatic discovery disabled. ')+backups.length+' backup PC(s) found or configured; '+ready.length+' supplying fresh verified data. '+(backups.length?'Switch after '+(s.feed?.stale_seconds??backupConfig.stale_seconds??10)+' seconds without fresh quotes; return to local after '+(s.feed?.recovery_seconds??backupConfig.recovery_seconds??15)+' seconds of continuous recovery.':automatic?'Keep this updated KE2 app open on another PC on the same LAN.':'Enable auto_discover or add peers in Settings / peers.');failover.className=ready.length?'':'warning';}catch(e){document.querySelector('#connection').textContent='Control disconnected'}}
+poll();setInterval(poll,2000);
+</script></html>

@@ -63,3 +63,6 @@ whitegammaApp/**/dist/
 # Isolated GitHub publishing and split executable builds
 backups/publication/
 dist/windows-split/
+
+# Complete private snapshots and staging
+backups/complete/

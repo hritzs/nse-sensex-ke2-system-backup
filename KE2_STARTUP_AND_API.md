@@ -1,3 +1,5 @@
+> Service controls: use [the three start, stop and log commands](SERVICE_CONTROLS.md). This is the current control interface; older deployment-state notes below are historical.
+
 > Native SDK update: the managed stack is operator-paused. See [Windows DLL and Linux shared-library instructions](sdk/README.md). Resume only when intended.
 
 > Deployment update, 29 October 2026: see [daily BOD, corrected BSE feed and all listed expiries](BOD_AND_SENSEX.md). Earlier deployment/capability statements below are historical.

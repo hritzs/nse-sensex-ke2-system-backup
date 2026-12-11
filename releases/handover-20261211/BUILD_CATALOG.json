@@ -1,0 +1,282 @@
+[
+  {
+    "path": "dist/feed-sdk/ke2-feed-sdk-linux-x64.zip",
+    "bytes": 190329,
+    "sha256": "9d06311949c946ab964a699e295810c634a651fbde02444db1b369512c214895",
+    "modified_at": "2026-10-29T06:17:32.310381+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/feed-sdk/ke2-feed-sdk-source.zip",
+    "bytes": 635087,
+    "sha256": "b6837039959e93fed13421afe758eb9d65947e7c3487004e82685a4cb6353fcb",
+    "modified_at": "2026-10-29T06:17:32.482392+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/feed-sdk/ke2-feed-sdk-windows-x64.zip",
+    "bytes": 901443,
+    "sha256": "30833929c2c40780903495cd7a1ab93f52efdbbdfe9ec03e67c2f074fba9bb30",
+    "modified_at": "2026-10-29T06:17:32.462391+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/feed-sdk/linux-x64/libke2_feed.so",
+    "bytes": 131896,
+    "sha256": "83c783a90884995aa6ff397b6bdb0958a3e30b16d48fc21ca9228f4d3bcd90cc",
+    "modified_at": "2026-10-29T06:09:47.891689+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/feed-sdk/linux-x64/libke2_feed.so.1",
+    "bytes": 131896,
+    "sha256": "83c783a90884995aa6ff397b6bdb0958a3e30b16d48fc21ca9228f4d3bcd90cc",
+    "modified_at": "2026-10-29T06:09:47.891689+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/feed-sdk/linux-x64/libke2_feed.so.1.0.0",
+    "bytes": 131896,
+    "sha256": "83c783a90884995aa6ff397b6bdb0958a3e30b16d48fc21ca9228f4d3bcd90cc",
+    "modified_at": "2026-10-29T06:09:47.891689+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/feed-sdk/windows-x64/ke2_feed.dll",
+    "bytes": 2912050,
+    "sha256": "71de587ccda537c6ec2de34e39a1a8a86abccc00d0ebdc0c3c4985c4ec143e06",
+    "modified_at": "2026-10-29T06:05:08.232164+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/ke2-auto-lan/KE2Feed-Windows-auto-LAN-20261104.zip",
+    "bytes": 31868659,
+    "sha256": "0914bb9d686661a9d4fd3bc8bab20cd7a9fceb90191d9b8948971c9406f8551d",
+    "modified_at": "2026-11-20T10:37:03.829723+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/ke2-auto-lan/KE2Feed.zip",
+    "bytes": 31937874,
+    "sha256": "c4efef22227c407bbd615db0274b96b8fddf13444dfd366ffc303938e5738c81",
+    "modified_at": "2026-11-27T04:34:30.989506+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/ke2-desktop/KE2Feed-Windows-complete-20261104-114943.zip",
+    "bytes": 30693146,
+    "sha256": "7fcce5881ee0c0578d25695a423df181d71f9c0712c4500d042ea2bd6a5a8975",
+    "modified_at": "2026-11-04T06:19:45.080751+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/ke2-desktop/KE2Feed-Windows-desktop.zip",
+    "bytes": 30681188,
+    "sha256": "ded1275bf78801014862dd9bcc2dc6c1df871c3abb1a7e2d60f73917ce9ed8fd",
+    "modified_at": "2026-11-03T10:15:34.365064+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/ke2-no-login/KE2Feed-Windows-browser-fix.zip",
+    "bytes": 30594100,
+    "sha256": "3eeaa577b08aad52dded5b223494825645cf17823972e56cc06dae464ad343d2",
+    "modified_at": "2026-11-03T08:06:26.187633+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/ke2-only/KE2Feed-Windows.zip",
+    "bytes": 27111639,
+    "sha256": "28a708eeb65fa08c81f4e94527e23831b6cc1ce4d5882556797175df20977fc2",
+    "modified_at": "2026-10-30T07:46:36.899949+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/ke2-only/KE2Feed.exe",
+    "bytes": 29338805,
+    "sha256": "0fa5fc45620e614bb9bccd5244e1154cc7e1f31b4ae6383aa5ae1b3847cf0fc7",
+    "modified_at": "2026-10-30T07:43:53.064003+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/ke2-only/THIRD_PARTY_LICENSES.zip",
+    "bytes": 181840,
+    "sha256": "402ec8710ce2e47f456501c8097baec2d2dd46e3e7fb79f48f7c3276137a13ad",
+    "modified_at": "2026-10-29T11:18:49.184169+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/ke2-only/ke2_feed.dll",
+    "bytes": 2912050,
+    "sha256": "71de587ccda537c6ec2de34e39a1a8a86abccc00d0ebdc0c3c4985c4ec143e06",
+    "modified_at": "2026-10-29T06:05:08.232164+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/ke2-status-fix/KE2Feed-Windows-auto-LAN-status-fix-20261105.zip",
+    "bytes": 30704141,
+    "sha256": "f51fc764e8b68ff1aac02ac2773fc7bc4c74d5f572ebe27fad8ff259c3601d00",
+    "modified_at": "2026-11-05T04:00:14.189339+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/ke2-unsigned/KE2Feed-Windows-unsigned.zip",
+    "bytes": 30582618,
+    "sha256": "87c686d2fcd708f23438383491cd5f3dcbcbbf3b34533de507179d9750dcf191",
+    "modified_at": "2026-10-30T10:11:09.381088+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/whitegamma-standalone/WhiteGammaStandalone-source-rc1.zip",
+    "bytes": 20693781,
+    "sha256": "e323d6d1b386419cd038d9b15b8b5543e4a4579068e9e834c99bf6dceb7d58c0",
+    "modified_at": "2026-10-29T10:40:51.262549+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/whitegamma-standalone/WhiteGammaStandalone-windows-x64-rc1.zip",
+    "bytes": 48501554,
+    "sha256": "8d3a8c80af6fe85dc75bf52098966d3e817cd1117bc802f12a1b46c80e7e0957",
+    "modified_at": "2026-10-29T10:40:49.350444+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/whitegamma-standalone/WhiteGammaStandalone.exe",
+    "bytes": 51134965,
+    "sha256": "25ea0f98f39adf6b403cf5438132143bf333b6ee8218739ced58664d2157f97d",
+    "modified_at": "2026-10-29T10:38:27.484315+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/whitegamma-standalone/ke2_feed.dll",
+    "bytes": 2912050,
+    "sha256": "71de587ccda537c6ec2de34e39a1a8a86abccc00d0ebdc0c3c4985c4ec143e06",
+    "modified_at": "2026-10-29T06:05:08.232164+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/whitegamma-standalone/libke2_feed.so",
+    "bytes": 131896,
+    "sha256": "83c783a90884995aa6ff397b6bdb0958a3e30b16d48fc21ca9228f4d3bcd90cc",
+    "modified_at": "2026-10-29T06:09:47.891689+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/windows-split/GammaSimulator.exe",
+    "bytes": 51142377,
+    "sha256": "4b7b71c768dd9f5d34b01c71eb03012936b5e1d7a8f8e237493d41003ce60a36",
+    "modified_at": "2026-10-29T11:17:03.505246+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/windows-split/KE2Feed.exe",
+    "bytes": 51142354,
+    "sha256": "a47c24e66a46eff34ac42cc5463ccf500768806f17764f631db97261b1e98ec0",
+    "modified_at": "2026-10-29T11:16:07.035820+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/windows-split/SeparateWindowsApps-0.2.0-rc1.zip",
+    "bytes": 143552659,
+    "sha256": "967b5633369265cddadb20dc0cec5096ba49ce8c5b08354d3cea866c0e4bea57",
+    "modified_at": "2026-10-29T11:18:52.056192+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/windows-split/THIRD_PARTY_LICENSES.zip",
+    "bytes": 181840,
+    "sha256": "402ec8710ce2e47f456501c8097baec2d2dd46e3e7fb79f48f7c3276137a13ad",
+    "modified_at": "2026-10-29T11:18:49.184169+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/windows-split/WhiteGamma.exe",
+    "bytes": 51142360,
+    "sha256": "4ba22947e4b784c6a62ffa7e2ba3bae9c7241ec914baeb0e63dd71a2d93bfa09",
+    "modified_at": "2026-10-29T11:16:34.720058+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/windows-split/ke2_feed.dll",
+    "bytes": 2912050,
+    "sha256": "71de587ccda537c6ec2de34e39a1a8a86abccc00d0ebdc0c3c4985c4ec143e06",
+    "modified_at": "2026-10-29T06:05:08.232164+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/windows-split-logging-fix/GammaSimulator.exe",
+    "bytes": 51147927,
+    "sha256": "303f2030ff6f6e11ae60d3ae06fdd75ea6030d8d485fa455c99bd2bfece457eb",
+    "modified_at": "2026-10-30T07:23:12.208409+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/windows-split-logging-fix/KE2Feed.exe",
+    "bytes": 51147904,
+    "sha256": "2ea2f26f502569b1f83c8705e04dd4e56801dd00ec396d162d5838c137bf0e3b",
+    "modified_at": "2026-10-30T07:21:38.324442+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/windows-split-logging-fix/SeparateWindowsApps-logging-fix.zip",
+    "bytes": 143574797,
+    "sha256": "873c99fad097ab35f783c8008754992fee00977e5a1cb96a84ec193152cdaee5",
+    "modified_at": "2026-10-30T07:26:18.860348+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/windows-split-logging-fix/THIRD_PARTY_LICENSES.zip",
+    "bytes": 181840,
+    "sha256": "402ec8710ce2e47f456501c8097baec2d2dd46e3e7fb79f48f7c3276137a13ad",
+    "modified_at": "2026-10-29T11:18:49.184169+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/windows-split-logging-fix/WhiteGamma.exe",
+    "bytes": 51147910,
+    "sha256": "d2bd01ec1609adf80ab03a25ac98b94ca773eab091bc09f6de4c086a6f0ae106",
+    "modified_at": "2026-10-30T07:22:25.336427+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  },
+  {
+    "path": "dist/windows-split-logging-fix/ke2_feed.dll",
+    "bytes": 2912050,
+    "sha256": "71de587ccda537c6ec2de34e39a1a8a86abccc00d0ebdc0c3c4985c4ec143e06",
+    "modified_at": "2026-10-29T06:05:08.232164+00:00",
+    "selection": "preserved existing build, not rebuilt or newly certified",
+    "public_export": true
+  }
+]

@@ -114,12 +114,80 @@ def validate_stage(stage):
         raise ValueError("BOD calendar/LUT validation failed: "+str(refs.errors))
     return refs
 
+INPUT_PATHS = (
+    "data/reference_import/GreekTokens.csv",
+    "data/reference_import/BSEIndexTokens.csv",
+    "data/gamma_inputs/GammaShortDailydata.csv",
+    "data/gamma_inputs/EventDates.xlsx",
+    *("live_lut/final_r46V2/"+name for name in (
+        "LUT_0916.csv", "LUT_0917.csv", "LUT_0918.csv", "LUT_0919.csv",
+        "LUT_0920_Onwards.csv", "NW_LUT.csv")),
+    "shared/cm_bhavcopy/current.csv",
+    "shared/bod_bhavcopy/nse-fo/current.csv",
+    "shared/bod_bhavcopy/bse-fo/current.csv",
+)
+
+def seed_previous_inputs(stage):
+    """Seed only a complete validated input set; never copy a database."""
+    candidates=sorted((BOD/"snapshots").glob("*"),reverse=True)
+    candidates.append(ROOT)
+    for previous in candidates:
+        if not previous.is_dir():continue
+        try:
+            validate_stage(previous)
+        except Exception:
+            continue
+        for relative in (*INPUT_PATHS, "data/reference_import/BHAVCOPY_SOURCES.json"):
+            source=previous/relative
+            if source.is_file():
+                target=stage/relative
+                target.parent.mkdir(parents=True,exist_ok=True)
+                shutil.copy2(source,target)
+        return str(previous)
+    return None
+
+def input_digest(root):
+    digest=hashlib.sha256()
+    for relative in INPUT_PATHS:
+        digest.update(relative.encode())
+        with (root/relative).open("rb") as stream:
+            for chunk in iter(lambda:stream.read(1024*1024),b""):
+                digest.update(chunk)
+    return digest.hexdigest()
+
+def input_warnings(stage,now):
+    warnings=[]
+    marker=stage/"input_fallbacks.txt"
+    if marker.exists():
+        warnings.extend(marker.read_text(encoding="utf-8-sig").splitlines())
+    dates={}
+    for name in ("GreekTokens.csv","BSEIndexTokens.csv"):
+        modified=datetime.fromtimestamp(
+            (stage/"data/reference_import"/name).stat().st_mtime,IST).date()
+        dates[name]=modified.isoformat()
+        if modified != now.date():
+            warnings.append(f"{name} is dated {modified}; system date is {now.date()}. "
+                            "Continuing with available data; refresh will retry.")
+    for warning in warnings:
+        print("WARNING: "+warning,file=sys.stderr,flush=True)
+    return dates,warnings
+
+def ready_status(receipt):
+    warnings=receipt.get("input_warnings",[])
+    return status("READY_WITH_WARNINGS" if warnings else "READY",
+                  trade_date=receipt["trade_date"],snapshot=receipt["snapshot"],
+                  expiries=receipt.get("all_nifty_expiries",[]),
+                  references_deferred_to_next_bod=receipt.get("references_deferred_to_next_bod",False),
+                  input_dates=receipt.get("input_dates",{}),input_warnings=warnings,
+                  retry_pending=receipt.get("retry_pending",False))
+
 def prepare_and_publish():
     now=datetime.now(IST);day=now.date().isoformat()
     config=json.loads((BOD/"config.json").read_text()) if (BOD/"config.json").exists() else {}
     base=dict(os.environ);base.update(config.get("environment",{}))
-    stage=BOD/"staging"/now.strftime("%Y%m%d-%H%M%S")
+    stage=BOD/"staging"/now.strftime("%Y%m%d-%H%M%S-%f")
     stage.mkdir(parents=True,exist_ok=False)
+    fallback_snapshot=seed_previous_inputs(stage)
     windows_stage=subprocess.check_output(["wslpath","-w",str(stage)],text=True).strip()
     script=subprocess.check_output(["wslpath","-w",str(ROOT/"scripts/refresh_market_inputs.ps1")],text=True).strip()
     command=["powershell.exe","-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass",
@@ -127,11 +195,26 @@ def prepare_and_publish():
     if config.get("share"):command+=["-ShareRoot",config["share"]]
     status("PREPARING",trade_date=day)
     run(command)
-    for name in ["GreekTokens.csv","BSEIndexTokens.csv"]:
-        modified=datetime.fromtimestamp((stage/"data/reference_import"/name).stat().st_mtime,IST).date()
-        if modified != now.date():
-            raise ValueError("Authoritative "+name+" is not dated today: "+str(modified))
+    input_dates,warnings=input_warnings(stage,now)
     fresh_refs=validate_stage(stage)
+    active_path=BOD/"active.json"
+    active=json.loads(active_path.read_text()) if active_path.exists() else {}
+    # Rechecking an unchanged fallback must not restart the running stack.
+    previous=Path(active.get("snapshot",""))
+    if active.get("trade_date")==day and previous.is_dir():
+        try:
+            unchanged=input_digest(stage)==input_digest(previous)
+        except OSError:
+            unchanged=False
+        if unchanged:
+            active.update(input_dates=input_dates,input_warnings=warnings,
+                          retry_pending=bool(warnings),last_checked_at=now.isoformat(),
+                          fallback_snapshot=fallback_snapshot)
+            if not service_active():run(["systemctl","--user","start",UNIT])
+            atomic_json(active_path,active)
+            atomic_json(BOD/"receipts"/(day+".json"),active)
+            shutil.rmtree(stage)
+            return ready_status(active)
     db=Path(base.get("GS_SIM_DB",str(ROOT/"data/gamma_weekly_simulation.db")))
     bound,activity=db_state(db,day)
     chosen=reference_env(stage,{})
@@ -172,7 +255,9 @@ def prepare_and_publish():
                   if i.exchange=="NSE" and i.symbol=="NIFTY" and i.option_type and i.expiry>=day})
     receipt={"trade_date":day,"completed_at":datetime.now(IST).isoformat(),
              "snapshot":str(final),"environment":environment,"all_nifty_expiries":dates,
-             "references_deferred_to_next_bod":deferred,"masters":masters}
+             "references_deferred_to_next_bod":deferred,"masters":masters,
+             "input_dates":input_dates,"input_warnings":warnings,
+             "retry_pending":bool(warnings),"fallback_snapshot":fallback_snapshot}
     atomic_json(BOD/"active.json",receipt)
     run(["systemctl","--user","start",UNIT])
     # The wrapper establishes all dependencies before announcing readiness.
@@ -189,19 +274,19 @@ def prepare_and_publish():
         time.sleep(.5)
     if not ready:raise RuntimeError("Stack did not expose the expected all-expiry Gamma health")
     atomic_json(BOD/"receipts"/(day+".json"),receipt)
-    return status("READY",trade_date=day,snapshot=str(final),expiries=dates,
-                  references_deferred_to_next_bod=deferred)
+    return ready_status(receipt)
 
 def tick(force=False):
     now=datetime.now(IST);day=now.date().isoformat()
     if (BOD/"paused").exists() and not force:return status("PAUSED",trade_date=day)
     receipt=BOD/"receipts"/(day+".json")
     if receipt.exists() and not force:
-        if not service_active():run(["systemctl","--user","start",UNIT])
         saved=json.loads(receipt.read_text())
-        return status("READY",trade_date=day,receipt=str(receipt),
-                      expiries=saved.get("all_nifty_expiries",[]),
-                      references_deferred_to_next_bod=saved.get("references_deferred_to_next_bod",False))
+        if not saved.get("retry_pending",False):
+            if not service_active():run(["systemctl","--user","start",UNIT])
+            return status("READY",trade_date=day,receipt=str(receipt),
+                          expiries=saved.get("all_nifty_expiries",[]),
+                          references_deferred_to_next_bod=saved.get("references_deferred_to_next_bod",False))
     if now.weekday()>=5 and not force:return status("WEEKEND",trade_date=day)
     if now.time().replace(tzinfo=None)<daytime(8,45) and not force:
         return status("WAITING_BOD",trade_date=day)
@@ -239,15 +324,23 @@ def main():
         except BlockingIOError:
             print("BOD preparation already running",flush=True);return
         try:
-            tick(force=args.refresh)
+            tick(force=args.refresh or args.start)
         except Exception as exc:
+            # Missing/invalid refresh inputs never stop a running stack.
+            # Mark any receipt for retry even if a prior refresh was fresh.
             now=datetime.now(IST)
-            stopped=False
-            if not (BOD/"receipts"/(now.date().isoformat()+".json")).exists() and now.time().replace(tzinfo=None)>=daytime(9,10):
-                subprocess.run(["systemctl","--user","stop",UNIT])
-                stopped=True
-            status("FAILED",error=str(exc),stopped_to_prevent_stale_day=stopped)
-            raise
+            receipt=BOD/"receipts"/(now.date().isoformat()+".json")
+            if receipt.exists():
+                saved=json.loads(receipt.read_text())
+                saved["retry_pending"]=True
+                atomic_json(receipt,saved)
+            print("ERROR: BOD refresh failed; retaining existing inputs and retrying: "+
+                  str(exc),file=sys.stderr,flush=True)
+            running=service_active()
+            status("READY_WITH_WARNINGS" if running else "FAILED",
+                   error=str(exc),retry_pending=True,
+                   stopped_to_prevent_stale_day=False)
+            if not running:raise
 
 if __name__=="__main__":
     main()

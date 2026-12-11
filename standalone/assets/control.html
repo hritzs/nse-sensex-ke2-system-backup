@@ -21,6 +21,7 @@ Bundled reference data is a dated snapshot. Configure authoritative input_source
 The peer must run this standalone native publisher with matching masters. List peers in priority order.
 Set interface to the PC's feed-facing IPv4 address when needed.</p>
 <textarea id="settings" spellcheck="false"></textarea><p id="result"></p><h3>Services, data sources and BOD</h3><pre id="status"></pre></main>
+<script src="/app-window.js"></script>
 <script>
 let ports={};let loaded=false;
 function view(key,path='/'){document.querySelector('#system').hidden=true;let f=document.querySelector('#frame');f.hidden=false;f.src='http://127.0.0.1:'+ports[key]+path}

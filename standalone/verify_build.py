@@ -32,6 +32,12 @@ def main():
     for name in ("server.py","engine.py","feed_client.py","inputs.py","black.py","synthetic.py","box.py","span.py"):
         if resource("whitegamma/"+name)!=(ROOT/"whitegammaApp/whitegammaApp"/name).read_bytes():
             raise ValueError("Application source changed: "+name)
+    # Reference fingerprints hash the exact adapter source files at runtime.
+    for relative in ("gamma_weekly_engine.py", "gamma_weekly_server.py"):
+        if relative not in names:
+            raise ValueError("Missing fingerprint source " + relative)
+        if archive.extract(names[relative]) != (ROOT/relative).read_bytes():
+            raise ValueError("Fingerprint source differs from build input: " + relative)
     profiles={"KE2Feed":"feed","WhiteGamma":"whitegamma","GammaSimulator":"simulator"}
     if exe.stem in profiles:
         import marshal

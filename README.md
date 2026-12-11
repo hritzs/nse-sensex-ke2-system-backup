@@ -1,16 +1,8 @@
-## Separate Windows applications
-
-[Download the separate WhiteGamma and KE2 prerelease](https://github.com/hritzs/nse-sensex-ke2-system-backup/releases/tag/windows-split-v0.2.0-rc1).
-
-- KE2Feed.exe owns decoder, KE2, indicative and Swagger.
-- WhiteGamma.exe owns only the WhiteGamma app.
-- GammaSimulator.exe independently owns the all-expiry Gamma simulator.
-
-See [startup and LAN configuration](SEPARATE_WINDOWS_APPS.md) and
-[standalone architecture](standalone/ARCHITECTURE.md).
-These are release candidates: full frozen Windows GUI/multicast acceptance is
-pending; the build PC blocked a pandas native dependency through Application Control.
-Existing portfolio state and historical databases are excluded.
+> **Current handover and backup baseline: 11 December 2026.**
+> Start with [system KT](docs/kt/README.md), [new-PC migration](docs/kt/NEW_PC_MIGRATION.md)
+> and [operations/development](docs/kt/OPERATIONS_AND_DEVELOPMENT.md).
+> The last observed WSL BOD receipt is 3 November; no fresh live feed is claimed.
+> Complete private data is backed up on Shared/Hritik; GitHub holds public source/builds.
 
 # Run the complete system
 

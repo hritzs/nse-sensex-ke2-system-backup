@@ -30,12 +30,12 @@ static int portable_recv(SOCKET s,void* p,int n,int flags) {
 static tm* portable_gmtime(const time_t* t,tm* out) { return gmtime_s(out,t)==0?out:nullptr; }
 #define setsockopt portable_setsockopt
 #define recv portable_recv
-#define close closesocket
 #define gmtime_r portable_gmtime
 """
     for line in ("#include <arpa/inet.h>","#include <netinet/in.h>","#include <unistd.h>"):
         text=text.replace(line,"")
     text=header+text
+    text=re.sub(r"\bclose\(\s*(sock|server|client)\s*\)",r"closesocket(\1)",text)
     for old,new in (
         ("const int sock =","const SOCKET sock ="),
         ("const int server =","const SOCKET server ="),
@@ -77,10 +77,11 @@ static tm* portable_gmtime(const time_t* t,tm* out) { return gmtime_s(out,t)==0?
     generated.write_text(text)
     output=ROOT/"standalone/native/indicative_close.exe"
     command=["x86_64-w64-mingw32-g++","-std=c++17","-O2","-static","-static-libgcc",
-        "-static-libstdc++",str(generated),"-I"+str(ROOT/"build-sdk-windows/lzo-install/include"),
+        "-static-libstdc++",str(generated),"-I"+str(ROOT/"indicative_close_server"),"-I"+str(ROOT/"build-sdk-windows/lzo-install/include"),
         str(ROOT/"build-sdk-windows/lzo-install/lib/liblzo2.a"),"-lws2_32","-o",str(output)]
     subprocess.run(command,check=True)
-    receipt={"original_sha256":hashlib.sha256(original.read_bytes()).hexdigest(),
+    receipt={"quote_cache_sha256":hashlib.sha256((ROOT/"indicative_close_server/quote_cache.inc").read_bytes()).hexdigest(),
+        "original_sha256":hashlib.sha256(original.read_bytes()).hexdigest(),
         "generated_sha256":hashlib.sha256(generated.read_bytes()).hexdigest(),
         "exe_sha256":hashlib.sha256(output.read_bytes()).hexdigest(),"command":command}
     (build/"receipt.json").write_text(json.dumps(receipt,indent=2))

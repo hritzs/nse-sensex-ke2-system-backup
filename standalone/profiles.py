@@ -12,7 +12,7 @@ PROFILES={
  "simulator":{"folder":"GammaSimulator","control":18401,
           "services":("gamma",),"title":"Gamma simulator"},
 }
-PORT_KEYS={"feed":{"raw","publish","routed","routed_raw"},"tester":{"tester"},
+PORT_KEYS={"feed":{"raw","publish","routed","routed_raw","compat"},"tester":{"tester"},
            "indicative":{"indicative"},"whitegamma":{"whitegamma"},"gamma":{"gamma"}}
 def executable_profile(path):
     stem=Path(path).stem.lower()

@@ -2,6 +2,7 @@
 from __future__ import annotations
 import asyncio
 import ctypes as C
+from datetime import datetime
 import json
 import logging
 import math
@@ -13,7 +14,8 @@ import websockets
 from websockets.asyncio.server import serve
 from ke2_feed_server import Feed, Master
 from sdk.examples.feed_client import load, CALLBACK, Stream
-from standalone.failover import Selector, fingerprints
+from standalone.failover import Selector, Source, fingerprints
+from standalone.final_ltp import FinalLtpStore, contract_identity, valid_price
 
 LOG=logging.getLogger(__name__)
 
@@ -57,19 +59,25 @@ class Native:
             self.handle=C.c_void_p()
 
 class TimestampFeed(Feed):
+    # Base Feed now preserves the event's original receive time.
+    pass
+
+class RoutedFeed(TimestampFeed):
     def ingest(self,event):
         super().ingest(event)
         if event.get("type")=="market_quote":
             inst=self.master.by_key.get((event.get("exchange"),event.get("token")))
-            if inst and inst.instrument_id in self.quotes:
-                age=max(0,(time.time()*1000-event["received_ms"])/1000)
-                self.quotes[inst.instrument_id]["_quote_rx"]=time.monotonic()-age
-                self.last_by_exchange[inst.exchange]=time.monotonic()-age
-
-class RoutedFeed(TimestampFeed):
+            cached=self.quotes.get(inst.instrument_id,{}) if inst else {}
+            if cached.get("_received_ms")==event.get("received_ms"):
+                cached["_source_name"]=self.selector.selected.get(inst.exchange)
     def quote(self,instrument_id):
         value=super().quote(instrument_id)
-        value["source_name"]=self.selector.selected.get(self.master.by_id[instrument_id].exchange)
+        selected=self.selector.selected.get(self.master.by_id[instrument_id].exchange)
+        source=self.quotes.get(instrument_id,{}).get("_source_name")
+        value["source_name"]=source
+        value["selected_source_name"]=selected
+        if value["ltp_status"]=="LIVE" and (selected is None or source!=selected):
+            value["ltp_status"]="LAST_KNOWN";value["ltp_stale"]=True
         return value
     def snapshot(self,sub):
         value=super().snapshot(sub)
@@ -77,6 +85,10 @@ class RoutedFeed(TimestampFeed):
         return value
     def heartbeat(self, sub):
         value=super().heartbeat(sub)
+        for exchange in value["exchanges"]:
+            if self.selector.selected.get(exchange) is None:value["exchanges"][exchange]="STALE"
+        if any(self.quote(i)["ltp_status"]!="LIVE" for i in sub.instruments):
+            value["feed_status"]="DEGRADED"
         value["source_selection"]=self.selector.status()
         return value
 
@@ -85,14 +97,96 @@ class Runtime:
         self.config=config
         self.master=Master(config["root"])
         self.hashes=fingerprints(self.master)
-        self.native=TimestampFeed(self.master)
-        self.routed=RoutedFeed(self.master)
+        self.native=TimestampFeed(self.master,config.get("stale_seconds",10))
+        self.routed=RoutedFeed(self.master,config.get("stale_seconds",10))
         peers=config.get("peers",[])
         self.selector=Selector(["local"]+[p["name"] for p in peers],
             config.get("stale_seconds",10),config.get("recovery_seconds",15))
         self.routed.selector=self.selector
         self.raw_clients={False:set(),True:set()}
         self.native_driver=None
+        self.discovered={}
+        self.discovery=None
+        cache=config.get("final_ltp_file")
+        if cache is None and config.get("data_dir"):cache=str(Path(config["data_dir"])/"final-ltp.json")
+        self.final_ltp=FinalLtpStore(cache)
+        self.restored_ltp_count=self.final_ltp.restore(self.routed)
+        self._final_cache_needed=False
+        self._last_final_attempt=float("-inf")
+
+    async def checkpoint_last_prices(self):
+        if self.final_ltp.path is None:return
+        rows=[]
+        for number,iid in enumerate(list(self.routed.quotes)):
+            quote=self.routed.quotes.get(iid,{})
+            if valid_price(quote.get("ltp")) and quote.get("_received_ms") is not None:
+                inst=self.master.by_id[iid]
+                rows.append({"instrument_id":iid,"contract":contract_identity(inst),
+                    "ltp":quote["ltp"],"received_ms":quote["_received_ms"],
+                    "source_name":quote.get("_source_name")})
+            if number and number%1000==0:await asyncio.sleep(0)
+        indices=[]
+        for symbol,row in list(self.routed.indices.items()):
+            try:stamp=datetime.fromisoformat(row["received_ts"]).timestamp()*1000
+            except (KeyError,ValueError,TypeError):continue
+            indices.append({"type":"market_index","exchange":"BSE","symbol":symbol,
+                "index_code":row["index_code"],"ltp":row["ltp"],"received_ms":stamp})
+        if not rows and not indices:return
+        payload={"schema_version":1,"saved_at_ms":time.time()*1000,"quotes":rows,"indices":indices}
+        try:
+            await asyncio.to_thread(self.final_ltp.write,payload)
+        except (OSError,ValueError) as exc:
+            self.final_ltp.error=str(exc)
+            LOG.warning("Unable to checkpoint last LTP; in-memory prices retained: %s",exc)
+        else:self._final_cache_needed=False
+
+    def discovered_peer(self,peer):
+        node=peer["node_id"]
+        existing=self.discovered.get(node)
+        if existing:
+            if existing["raw_url"]==peer["raw_url"]:
+                existing["last_seen"]=time.monotonic()
+            return
+        if len(self.discovered)>=16:return
+        if any(p["raw_url"].rstrip("/")==peer["raw_url"].rstrip("/")
+               for p in self.config.get("peers",[])):return
+        name="LAN "+peer["raw_url"].split("/")[2]
+        if name in self.selector.sources:return
+        entry={**peer,"name":name,"expected_node_id":node}
+        self.selector.sources[name]=Source(name)
+        self.discovered[node]={**entry,"last_seen":time.monotonic(),
+            "task":asyncio.create_task(self.peer(entry))}
+        LOG.info("Discovered native LAN publisher %s",entry["raw_url"])
+
+    async def expire_discovered(self,now=None):
+        now=time.monotonic() if now is None else now
+        for node,entry in list(self.discovered.items()):
+            name=entry["name"]
+            if now-entry["last_seen"]<=30:continue
+            if any(self.selector.healthy(name,stream,now) for stream in self.selector.selected):continue
+            entry["task"].cancel()
+            await asyncio.gather(entry["task"],return_exceptions=True)
+            self.selector.disconnect(name,"LAN publisher disappeared")
+            await self.select()
+            self.selector.sources.pop(name,None)
+            self.discovered.pop(node,None)
+
+    async def discover(self):
+        from standalone.discovery import LanDiscovery
+        self.discovery=LanDiscovery(self.config["node_id"],self.config["raw_port"],
+            self.hashes,self.discovered_peer,self.config.get("interface","0.0.0.0"),
+            self.config.get("discovery_port",19006))
+        task=asyncio.create_task(self.discovery.run())
+        try:
+            while True:
+                await asyncio.sleep(3)
+                if task.done():await task
+                await self.expire_discovered()
+        finally:
+            task.cancel()
+            peers=[entry["task"] for entry in self.discovered.values()]
+            for peer in peers:peer.cancel()
+            await asyncio.gather(task,*peers,return_exceptions=True)
 
     def stream(self,event):
         exchange=event.get("exchange")
@@ -128,12 +222,9 @@ class Runtime:
         if not changes:return
         for stream,(old,new) in changes.items():
             LOG.warning("Source change %s: %s -> %s",stream,old,new)
-            if stream=="BSE_INDEX":
-                self.routed.indices.clear()
-            else:
-                for iid in list(self.routed.quotes):
-                    if self.master.by_id[iid].exchange==stream:self.routed.quotes.pop(iid,None)
-                self.routed.last_by_exchange.pop(stream,None)
+            # Source health changes do not erase the last observed price.
+            # Cached quotes retain their source and original receive timestamp.
+            if new is None:self._final_cache_needed=True
             for e in self.selector.snapshot(new,stream):self.routed.ingest(e)
         # Clear raw consumers' quote caches through their existing reconnect path.
         clients=[ws for ws,q in list(self.raw_clients[True])]
@@ -171,7 +262,20 @@ class Runtime:
                 "node_id":self.config["node_id"],"master_fingerprints":self.hashes}))
             for stream in self.selector.selected:
                 name=self.selector.selected[stream] if routed else "local"
-                for e in self.selector.snapshot(name,stream):
+                if routed:
+                    if stream=="BSE_INDEX":
+                        events=[{"type":"market_index","exchange":"BSE","symbol":symbol,
+                            "index_code":row["index_code"],"ltp":row["ltp"],
+                            "received_ms":datetime.fromisoformat(row["received_ts"]).timestamp()*1000}
+                            for symbol,row in self.routed.indices.items()]
+                    else:
+                        events=[{"type":"market_quote","exchange":stream,
+                            "token":self.master.by_id[iid].token,"received_ms":q["_received_ms"],
+                            **{key:q.get(key) for key in ("ltp","bid","ask","ltq","bid_qty","ask_qty","volume")}}
+                            for iid,q in self.routed.quotes.items()
+                            if self.master.by_id[iid].exchange==stream and q.get("_received_ms") is not None]
+                else:events=self.selector.snapshot(name,stream)
+                for e in events:
                     await ws.send(json.dumps(e,allow_nan=False))
             while True:
                 try:payload=await asyncio.wait_for(q.get(),timeout=3)
@@ -216,7 +320,7 @@ class Runtime:
                 LOG.exception("Local decoder unavailable; retrying in five seconds; peers remain eligible")
                 self.selector.disconnect("local",str(exc))
                 self.native.source_connected=False
-                self.native.quotes.clear();self.native.indices.clear();self.native.last_by_exchange.clear()
+                # Retain native last prices too; this socket is not fresh.
                 await self.select()
             finally:
                 if driver:driver.close()
@@ -232,6 +336,7 @@ class Runtime:
                     hello=json.loads(await asyncio.wait_for(ws.recv(),5))
                     if (hello.get("type")!="source_identity" or hello.get("mode")!="native"
                             or hello.get("node_id")==self.config["node_id"]
+                            or ("expected_node_id" in peer and hello.get("node_id")!=peer["expected_node_id"])
                             or hello.get("master_fingerprints")!=self.hashes):
                         raise ValueError("Peer must be a different native publisher with identical instrument metadata")
                     src=self.selector.sources[name]
@@ -240,6 +345,9 @@ class Runtime:
                     async for payload in ws:
                         e=json.loads(payload)
                         if isinstance(e,dict):await self.event(name,e)
+                    # A normal WebSocket close ends iteration without raising.
+                    # Discard its cached prices and select a backup immediately.
+                    raise ConnectionError("Peer closed the native feed connection")
             except asyncio.CancelledError:raise
             except Exception as exc:
                 LOG.warning("Peer %s disconnected/rejected: %s",name,exc)
@@ -248,18 +356,43 @@ class Runtime:
                 await asyncio.sleep(2)
 
     async def monitor(self):
-        path=Path(self.config["status_file"])
+        from standalone.status_file import StatusWriter
+        writer=StatusWriter(self.config["status_file"])
+        last_warning=float("-inf")
+        publication_failed=False
         while True:
             await self.select()
             status=self.selector.status()
-            status["source_endpoints"]={"local":"native decoder",**{p["name"]:p["raw_url"] for p in self.config.get("peers",[])}}
+            status["source_endpoints"]={"local":"native decoder",
+                **{p["name"]:p["raw_url"] for p in self.config.get("peers",[])},
+                **{e["name"]:e["raw_url"] for e in self.discovered.values()}}
+            status["discovery"]=(self.discovery.status() if self.discovery else
+                {"enabled":self.config.get("auto_discover",True),"active":False})
+            status["discovery"]["peers"]=[{"name":e["name"],"raw_url":e["raw_url"],
+                "node_id":e["node_id"]} for e in self.discovered.values()]
             status["updated_at_ms"]=time.time()*1000
             status["native_queue_dropped"]=getattr(self.native_driver,"dropped",0)
             if self.native_driver:status["native_stats"]=self.native_driver.stats()
             status["master_fingerprints"]=self.hashes
-            temporary=path.with_suffix(".tmp")
-            temporary.write_text(json.dumps(status,indent=2),encoding="utf-8")
-            temporary.replace(path)
+            status["last_ltp"]={"retained_contracts":sum(valid_price(q.get("ltp")) for q in self.routed.quotes.values()),
+                "restored_contracts":self.restored_ltp_count,"cache_error":self.final_ltp.error}
+            if self._final_cache_needed and time.monotonic()-self._last_final_attempt>=30:
+                self._last_final_attempt=time.monotonic()
+                await self.checkpoint_last_prices()
+            try:
+                # Windows readers can briefly deny replacement. Never block
+                # quote routing or terminate the worker for telemetry I/O.
+                await asyncio.to_thread(writer.write,status)
+            except OSError as exc:
+                publication_failed=True
+                if time.monotonic()-last_warning>=30:
+                    LOG.warning("Feed status file unavailable; quote routing continues; "
+                        "retrying next update: %s",exc)
+                    last_warning=time.monotonic()
+            else:
+                if publication_failed:
+                    LOG.info("Feed status file publication recovered")
+                    publication_failed=False
             await asyncio.sleep(1)
 
     async def public_handler(self,ws):
@@ -273,15 +406,23 @@ class Runtime:
     async def run(self):
         c=self.config
         async with AsyncExitStack() as stack:
-            for handler,host,port in (
+            listeners=[
                 (self.public_handler,c.get("publish_host","0.0.0.0"),c["publish_port"]),
                 (self.raw_handler,c.get("publish_host","0.0.0.0"),c["raw_port"]),
                 (self.routed.handler,"127.0.0.1",c["routed_port"]),
-                (lambda ws:self.raw_handler(ws,True),"127.0.0.1",c["routed_raw_port"])):
+                (lambda ws:self.raw_handler(ws,True),"127.0.0.1",c["routed_raw_port"])]
+            compatibility=c.get("ports",{}).get("compat")
+            if compatibility and compatibility!=c["publish_port"]:
+                listeners.append((self.public_handler,c.get("publish_host","0.0.0.0"),compatibility))
+            for handler,host,port in listeners:
                 await stack.enter_async_context(serve(handler,host,port,max_size=256*1024,max_queue=16))
-            async with asyncio.TaskGroup() as tasks:
-                tasks.create_task(self.native_pump())
-                tasks.create_task(self.monitor())
-                tasks.create_task(self.native.cleanup())
-                tasks.create_task(self.routed.cleanup())
-                for peer in c.get("peers",[]):tasks.create_task(self.peer(peer))
+            try:
+                async with asyncio.TaskGroup() as tasks:
+                    tasks.create_task(self.native_pump())
+                    tasks.create_task(self.monitor())
+                    tasks.create_task(self.native.cleanup())
+                    tasks.create_task(self.routed.cleanup())
+                    for peer in c.get("peers",[]):tasks.create_task(self.peer(peer))
+                    if c.get("auto_discover",True):tasks.create_task(self.discover())
+            finally:
+                await self.checkpoint_last_prices()

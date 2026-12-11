@@ -139,8 +139,17 @@ class Feed:
         self.stale_seconds = stale_seconds
 
     def quote(self, instrument_id):
+        cached=self.quotes.get(instrument_id,{})
+        value=cached.get("ltp")
+        available=finite_number(value) and value>0
+        fresh=(available and self.source_connected and not cached.get("_restored")
+            and time.monotonic()-cached.get("_quote_rx",float("-inf"))<=self.stale_seconds)
         return {"instrument_id": instrument_id,
-                **{key: self.quotes.get(instrument_id, {}).get(key) for key in QUOTE_FIELDS}}
+                **{key: cached.get(key) for key in QUOTE_FIELDS},
+                "last_ltp":value if available else None,
+                "last_ltp_received_ts":cached.get("received_ts") if available else None,
+                "ltp_status":"LIVE" if fresh else "LAST_KNOWN" if available else "UNAVAILABLE",
+                "ltp_stale":not fresh}
 
     def snapshot(self, subscription):
         return {"type": "quote", "snapshot": True, "exchange_ts": None,
@@ -261,20 +270,27 @@ class Feed:
         if not finite_number(received):
             return
         iid = instrument.instrument_id
-        quote = self.quotes.setdefault(iid, {})
         if event["type"] == "market_quote":
-            for key in ("ltp", "bid", "ask", "ltq", "bid_qty", "ask_qty", "volume"):
+            if not finite_number(event.get("ltp")) or event["ltp"]<=0:return
+            for key in ("bid", "ask", "ltq", "bid_qty", "ask_qty", "volume"):
                 value = event.get(key)
                 if value is not None and (not finite_number(value) or value < 0):
                     return
+            previous=self.quotes.get(iid,{})
+            if received<previous.get("_received_ms",float("-inf")):return
+            quote = self.quotes.setdefault(iid, {})
             quote.update({k: event.get(k) for k in ("ltp", "bid", "ask", "ltq", "bid_qty", "ask_qty", "volume")})
             quote["received_ts"] = iso_ms(received)
-            quote["_quote_rx"] = time.monotonic()
+            quote["_received_ms"] = received
+            quote["_quote_rx"] = time.monotonic()-max(0,(time.time()*1000-received)/1000)
+            quote.pop("_restored",None)
+            self.last_by_exchange[instrument.exchange]=max(
+                self.last_by_exchange.get(instrument.exchange,float("-inf")),quote["_quote_rx"])
         elif type(event.get("oi")) is int and event["oi"] >= 0:
+            quote = self.quotes.setdefault(iid, {})
             quote["oi"] = event["oi"]
         else:
             return
-        self.last_by_exchange[instrument.exchange] = time.monotonic()
         for sub in self.sessions.values():
             # Only this rule's exact-expiry future can move its strike window.
             # Copying a large subscription on every unrelated option tick can
@@ -309,9 +325,8 @@ class Feed:
             received_messages = 0
             try:
                 async with websockets.connect(uri, max_size=4 * 1024 * 1024) as ws:
-                    self.quotes.clear()
-                    self.indices.clear()
-                    self.last_by_exchange.clear()
+                    # Retain last observed prices across reconnects. Their
+                    # original timestamps still determine stale/live status.
                     self.source_connected = True
                     for sub in self.sessions.values():
                         self.resolve(sub)

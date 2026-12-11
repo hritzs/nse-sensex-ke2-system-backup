@@ -1,5 +1,9 @@
 #include <arpa/inet.h>
 #include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <cerrno>
 #include <chrono>
 #include <csignal>
@@ -120,6 +124,8 @@ namespace
 
         uint64_t updates = 0;
         uint64_t last_rx_ms = 0;
+        uint64_t last_ltp_rx_ms = 0;
+        bool restored = false;
     };
 
     std::unordered_map<uint32_t, FutureQuote> g_futures;
@@ -184,6 +190,8 @@ namespace
 
         uint64_t updates = 0;
         uint64_t last_rx_ms = 0;
+        uint64_t last_ltp_rx_ms = 0;
+        bool restored = false;
     };
 
     std::unordered_map<uint32_t, CmQuote> g_cm_quotes;
@@ -369,6 +377,9 @@ namespace
     uint64_t g_last_rx_ms = 0;
 
     std::mutex g_state_mtx;
+    std::atomic<bool> g_quote_cache_dirty{false};
+    uint64_t g_cash_cache_restored=0,g_future_cache_restored=0;
+    std::atomic<uint64_t> g_cm_unknown_cash_tokens{0};
 
     // ============================================================
     // HELPERS
@@ -871,6 +882,8 @@ namespace
         return !g_futures.empty();
     }
 
+    #include "quote_cache.inc"
+
     // ============================================================
     // SEEDED LZO1Z DECOMPRESSOR
     // ============================================================
@@ -1242,6 +1255,7 @@ namespace
             g_cm_symbol_by_token.end()
         )
         {
+            ++g_cm_unknown_cash_tokens;
             continue;
         }
 
@@ -1330,7 +1344,7 @@ namespace
                     : std::string();
             q.alpha = alpha;
 
-            q.ltp = ltp;
+            if(ltp>0.0){q.ltp=ltp;q.has_ltp=true;q.last_ltp_rx_ms=now_ms();q.restored=false;}
             q.bid = bid;
             q.ask = ask;
             q.closing_price = closing_price;
@@ -1339,7 +1353,6 @@ namespace
             q.low_price = low_price;
             q.indicative_close = indicative_close;
 
-            q.has_ltp = (ltp > 0.0);
             q.has_bid = (bid > 0.0);
             q.has_ask = (ask > 0.0);
             q.has_closing_price = (closing_price > 0.0);
@@ -1362,6 +1375,7 @@ namespace
             q.last_rx_ms = now_ms();
 
             ++g_cm_updates;
+            g_quote_cache_dirty=true;
         }
     }
 
@@ -2386,6 +2400,7 @@ static void process_cm_message(
             q.last_rx_ms =
                 now_ms();
 
+            q.last_ltp_rx_ms=q.last_rx_ms;q.restored=false;g_quote_cache_dirty=true;
             ++g_future_updates;
         }
     }
@@ -2964,8 +2979,9 @@ static void process_cm_message(
 
                 out
                     << ",\"updates\":"
-                    << q->updates
-                    << "}";
+                    << q->updates;
+                append_ltp_metadata(out,q->ltp,q->has_ltp,q->last_ltp_rx_ms,q->restored);
+                out<<",\"token\":"<<q->token<<"}";
             }
 
             out
@@ -3130,8 +3146,9 @@ static void process_cm_message(
 
             out
                 << ",\"updates\":"
-                << q.updates
-                << "}";
+                << q.updates;
+            append_ltp_metadata(out,q.ltp,q.has_ltp,q.last_ltp_rx_ms,q.restored);
+            out<<"}";
         }
 
         out
@@ -3172,6 +3189,9 @@ static void process_cm_message(
             << ","
             << "\"cm_updates\":"
             << g_cm_updates
+            << ",\"cm_unknown_cash_tokens\":"<<g_cm_unknown_cash_tokens
+            << ",\"cash_cache_restored\":"<<g_cash_cache_restored
+            << ",\"future_cache_restored\":"<<g_future_cache_restored
             << ","
             << "\"future_updates\":"
             << g_future_updates
@@ -5684,6 +5704,7 @@ function renderCombinedMarket(data) {
             symbol,
             type,
             cashLtp,
+            cashStatus:cm?.ltp_status || (cashLtp===null?'UNAVAILABLE':'LIVE'),
             cashBid,
             cashAsk,
             indicative,
@@ -5691,6 +5712,7 @@ function renderCombinedMarket(data) {
                 future?.expiry ||
                 null,
             futureLtp,
+            futureStatus:future?.ltp_status || (futureLtp===null?'UNAVAILABLE':'LIVE'),
             futureBid,
             futureAsk,
             basis,
@@ -6306,6 +6328,7 @@ function renderCombinedMarket(data) {
                         ? '<span class="market-muted">—</span>'
                         : combinedFormat(row.cashLtp)
                 }
+                ${row.cashStatus==='LAST_KNOWN'?'<small class="market-muted"> last</small>':''}
             </td>
 
             <td class="bid-cell">
@@ -6350,6 +6373,7 @@ function renderCombinedMarket(data) {
                         ? '<span class="market-muted">—</span>'
                         : combinedFormat(row.futureLtp)
                 }
+                ${row.futureStatus==='LAST_KNOWN'?'<small class="market-muted"> last</small>':''}
             </td>
 
             <td class="bid-cell">
@@ -7255,6 +7279,9 @@ int main()
         return 1;
     }
 
+    load_quote_cache();
+    std::thread cache_thread(quote_cache_loop);
+
     std::thread http_thread(
         http_loop
     );
@@ -7276,6 +7303,8 @@ int main()
 
     if (http_thread.joinable())
         http_thread.join();
+
+    if(cache_thread.joinable())cache_thread.join();
 
     std::cout
         << "[FNO] stopped\n";

@@ -15,7 +15,8 @@ def watch(stop_file,callback):
 
 def run_uvicorn(app,port,stop_file):
     import uvicorn
-    server=uvicorn.Server(uvicorn.Config(app,host="127.0.0.1",port=port,log_level="info"))
+    from standalone.logging_utils import uvicorn_config
+    server=uvicorn.Server(uvicorn_config(app,host="127.0.0.1",port=port,log_level="info"))
     watch(stop_file,lambda:setattr(server,"should_exit",True))
     server.run()
 

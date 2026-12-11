@@ -6,7 +6,7 @@ import struct
 import tempfile
 from sdk.examples.feed_client import load,CALLBACK
 from standalone.failover import Selector
-def run(resources,output):
+def run(resources,output,include_model=True):
     import os
     library=Path(resources)/"native"/("ke2_feed.dll" if os.name=="nt" else "libke2_feed.so")
     rows=[]
@@ -37,20 +37,22 @@ def run(resources,output):
         "metadata_instruments":len(master.by_id),"live_network_verified":False,
         "note":"Native packet decoding and metadata passed; model diagnostic has not completed."}
     Path(output).write_text(json.dumps(partial,indent=2),encoding="utf-8")
-    from gamma_weekly_engine import load_engine,ReferenceData
-    engine=load_engine(Path(resources)/"GammaShort_Backtest_Final.py")
-    ref=ReferenceData(engine,{
-        "GS_DAILY_CSV":str(Path(resources)/"seed/data/gamma_inputs/GammaShortDailydata.csv"),
-        "GS_EVENT_PATH":str(Path(resources)/"seed/data/gamma_inputs/EventDates.xlsx"),
-        "GS_LUT_DIR":str(Path(resources)/"seed/live_lut/final_r46V2")})
     selector=Selector(["local","peer"])
     for src in selector.sources.values():src.connected=src.verified=True
     e={"type":"market_quote","received_ms":100000,"token":456}
     selector.observe("peer","BSE",e,100,100000);selector.choose(100)
     if selector.selected["BSE"]!="peer":raise RuntimeError("Failover diagnostic failed")
+    ref=None
+    if include_model:
+        from gamma_weekly_engine import load_engine,ReferenceData
+        engine=load_engine(Path(resources)/"GammaShort_Backtest_Final.py")
+        ref=ReferenceData(engine,{
+            "GS_DAILY_CSV":str(Path(resources)/"seed/data/gamma_inputs/GammaShortDailydata.csv"),
+            "GS_EVENT_PATH":str(Path(resources)/"seed/data/gamma_inputs/EventDates.xlsx"),
+            "GS_LUT_DIR":str(Path(resources)/"seed/live_lut/final_r46V2")})
     receipt={"ok":True,"abi":lib.ke2_feed_abi_version(),"metadata_instruments":len(master.by_id),
         "fixture":"deterministic BSE packet; not live market data",
-        "dll_packet_decode":True,"peer_selection":True,"gamma_model_loaded":True,
-        "reference_diagnostics":ref.errors,"live_network_verified":False}
+        "dll_packet_decode":True,"peer_selection":True,"gamma_model_loaded":include_model,
+        "reference_diagnostics":ref.errors if ref is not None else [],"live_network_verified":False}
     Path(output).write_text(json.dumps(receipt,indent=2),encoding="utf-8")
     return receipt

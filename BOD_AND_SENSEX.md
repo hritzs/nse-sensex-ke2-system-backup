@@ -17,11 +17,19 @@ services. Inputs are frozen under data/bod/snapshots; daily receipts identify
 their exact versions. Decoder and adapter load the same master pair.
 
 nse-ke2-stack.service supervises all five services. A completed-day receipt
-makes repeated checks idempotent. A new weekday or missed startup triggers
-BOD. Weekends do not trigger new refresh. Failed BOD retries; after 09:10,
-a missing current-day receipt stops the managed stack to prevent old-day
-operation. Holidays are not inferred; absent current-day masters fail visibly.
-READY is startup/input readiness, separate from fresh exchange quotes.
+makes repeated checks idempotent once inputs are current. A new weekday or
+missed startup triggers BOD. Automatic preparation begins at 08:45 IST;
+explicit start/refresh can prepare earlier. Weekends do not trigger new refresh.
+BOD seeds staging from the latest complete validated snapshot (or validated
+local inputs), retries each source copy three times five seconds apart, and
+retains that input if the source remains unavailable. Older masters produce
+visible warnings rather than aborting startup. Newer cached files are retained
+if the share regresses. Bhavcopies remain the latest available prior trading day.
+READY_WITH_WARNINGS reports input dates, warnings and retry_pending:true.
+Five-minute checks keep refreshing until inputs are current; unchanged input
+contents do not restart the stack. Failed refreshes never stop a running stack.
+Without any valid input set, startup still fails visibly and scheduled retries
+continue. READY is startup/input readiness, separate from fresh exchange quotes.
 
 ~~~bash
 cd /home/administrator/projects/nse-fo-low-latency-decoder

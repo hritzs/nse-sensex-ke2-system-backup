@@ -1,4 +1,5 @@
 import json
+from contextlib import closing
 from pathlib import Path
 import tempfile
 import unittest
@@ -34,7 +35,7 @@ class InputRefreshTests(unittest.TestCase):
         db=self.data/"data/gamma_weekly_simulation.db";db.parent.mkdir(parents=True)
         from datetime import datetime
         from standalone.inputs_refresh import IST
-        with sqlite3.connect(db) as conn:
+        with closing(sqlite3.connect(db)) as conn, conn:
             conn.execute("CREATE TABLE observations(day TEXT)")
             conn.execute("INSERT INTO observations VALUES(?)",(datetime.now(IST).date().isoformat(),))
         new=self.base/"daily.csv";new.write_text("Date,Expiry\n2026-10-30,2026-11-03\n")

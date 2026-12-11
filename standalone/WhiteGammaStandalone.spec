@@ -15,6 +15,9 @@ a=Analysis([str(root/"standalone/launcher.py")],pathex=[str(root),str(app)],
     binaries=webbins,datas=[(str(assets),"standalone_assets")]+webdata,
     hiddenimports=hidden,hookspath=[],hooksconfig={},runtime_hooks=[],
     excludes=["numba","llvmlite","matplotlib","IPython","pytest","tkinter"],noarchive=False)
+# Fingerprints read these exact sources beside the frozen modules.
+a.datas += [(name, str(root/name), "DATA") for name in
+            ("gamma_weekly_engine.py", "gamma_weekly_server.py")]
 pyz=PYZ(a.pure)
 exe=EXE(pyz,a.scripts,a.binaries,a.datas,[],name="WhiteGammaStandalone",
     debug=False,bootloader_ignore_signals=False,strip=False,upx=False,

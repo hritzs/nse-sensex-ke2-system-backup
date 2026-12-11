@@ -18,5 +18,7 @@
   },
   "bod_time_ist": "08:45",
   "input_sources": {},
-  "description": "Peer example: {\"name\":\"desk-b\",\"raw_url\":\"ws://192.168.1.22:19001/ke2-source\"}. Only native standalone publishers are accepted. Configure authoritative input_sources to enable daily refresh."
+  "description": "Peer example: {\"name\":\"desk-b\",\"raw_url\":\"ws://192.168.1.22:19001/ke2-source\"}. Only native standalone publishers are accepted. Configure authoritative input_sources to enable daily refresh.",
+  "auto_discover": true,
+  "discovery_port": 19006
 }
