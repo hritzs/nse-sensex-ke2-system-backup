@@ -4,6 +4,11 @@ import unittest
 import zipfile
 from scripts.create_public_backup_export import secret_reason,inspect_zip
 class PublicExportTests(unittest.TestCase):
+    def test_build_sources_and_manifests_are_included(self):
+        from scripts.create_public_backup_export import source_paths,ROOT
+        names={str(p.relative_to(ROOT)) for p in source_paths()}
+        for path in ("CMakeLists.txt","Dockerfile.backend","sdk/cmake/exports.map"):
+            self.assertIn(path,names)
     def test_key_pattern_is_not_exported(self):
         self.assertEqual(secret_reason(Path("module.py"),b"x="+b'"'+b"ghp_"+b"x"*40+b'"'),"credential pattern")
     def test_literal_auth_assignment_is_not_exported(self):

@@ -13,7 +13,7 @@ import shutil
 import tarfile
 import zipfile
 ROOT=Path(__file__).resolve().parents[1]
-CODE={".py",".cpp",".cc",".c",".h",".hpp",".sh",".ps1",".spec",".cmake",".md",".html",".js",".jsx",".ts",".tsx",".css",".svg",".yml",".yaml",".toml"}
+CODE={".py",".cpp",".cc",".c",".h",".hpp",".sh",".ps1",".spec",".cmake",".md",".html",".js",".jsx",".ts",".tsx",".css",".svg",".yml",".yaml",".toml",".def",".map",".bat",".cmd",".hh",".ipp"}
 ALLOWED_JSON={"package.json","package-lock.json","tsconfig.json","settings.default.json","whitegamma.default.json",
  "KE2_API_EXAMPLES.json","KE2_WebSim_Feed_Spec.json","KE2_WebSim_Feed_Spec(1).json"}
 DENIED_DIRS={".git",".aws",".ssh",".azure",".codex",".agents",".buildenv",".venv","venv","venvdash",".venv-ke2-api",
@@ -52,7 +52,7 @@ def source_paths():
   for name in files:
    p=base/name
    if p.is_symlink() or ":" in name:continue
-   if p.suffix in CODE or name in ALLOWED_JSON or name.startswith("requirements") or name in ("CMakeLists.txt",".gitignore",".gitattributes",".dockerignore"):
+   if p.suffix in CODE or name in ALLOWED_JSON or name.startswith(("requirements","Dockerfile")) or name in ("CMakeLists.txt",".gitignore",".gitattributes",".dockerignore"):
     yield p
  # Only clean templates/static launcher resources from generated asset roots.
  for folder in ("standalone/assets","standalone/ke2_assets"):

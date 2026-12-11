@@ -134,6 +134,11 @@
       "sha256": "5d5172ce652a9c8abf9a5d1255049439b7ad082e130b800412fb2480dd071542"
     },
     {
+      "path": "Dockerfile.simulation",
+      "bytes": 321,
+      "sha256": "044248273e20b1d159dc16bba108eba5e3e97c98ad3e830b8e77b3a172fe54f9"
+    },
+    {
       "path": ".dockerignore",
       "bytes": 219,
       "sha256": "3d66e583519560785995728356a0e8a68455a9667bfe6d61afb128cb569c0923"
@@ -224,9 +229,19 @@
       "sha256": "914fe4cea03ffb6dc6599968d29c80d1ab05ba82a082110631070551bd1a2e53"
     },
     {
+      "path": "Dockerfile.backend",
+      "bytes": 1662,
+      "sha256": "cdfed221e702e307a0a6ec86f411addafbd93c6a43c6c5461088715ad9e6544f"
+    },
+    {
       "path": "WHITEGAMMA_STANDALONE.md",
       "bytes": 12962,
       "sha256": "ddd33fea0ce0e23a37b43155328d51d7ce5ef7264079483b612364a6abc277a9"
+    },
+    {
+      "path": "Dockerfile.frontend",
+      "bytes": 588,
+      "sha256": "21ba4ee575aaa92e31615a255b81025521be268d4384d2237d555ef0a6dfba59"
     },
     {
       "path": "SERVICE_CONTROLS.md",
@@ -257,6 +272,11 @@
       "path": "start_all.sh",
       "bytes": 173,
       "sha256": "f86c993f856e7cc5d171ff3a5fdaf466f4c5061a435d1755391439087b4ed8fc"
+    },
+    {
+      "path": "Dockerfile.kdb",
+      "bytes": 471,
+      "sha256": "2997c45b9d8c2a25204a57d82919a5b0395afe4f71e1ed919ca3d85103244bde"
     },
     {
       "path": "replay_all_running_lanes.py",
@@ -705,8 +725,8 @@
     },
     {
       "path": "tests/test_public_backup_export.py",
-      "bytes": 971,
-      "sha256": "ca0b50fe4ef81cd370ea56b6bbd22f082536886990ffdc9696d1dcf88115d7ce"
+      "bytes": 1294,
+      "sha256": "982e4297e8d85b2a8b0d53e6573c4532d90dd1365fcc8e6a94d40e24a8c3ec89"
     },
     {
       "path": "tests/test_bod.py",
@@ -924,6 +944,16 @@
       "sha256": "7697b628ad2cc7f5a63b22c9916ffb063797ada1555ae429f4d3b305734d08a8"
     },
     {
+      "path": "whitegammaApp/whitegammaApp/run.bat",
+      "bytes": 915,
+      "sha256": "2c22f52caae542dbb3716dfa4fcb56b41e6256371aa32b5ff5213be1b8579960"
+    },
+    {
+      "path": "whitegammaApp/whitegammaApp/allow_lan.bat",
+      "bytes": 638,
+      "sha256": "d94fd8272b6d63f962ccca0e3cb50571893cc15c79d351eddb51f35ccf85564b"
+    },
+    {
       "path": "whitegammaApp/whitegammaApp/box.py",
       "bytes": 8181,
       "sha256": "b938b94e04572b8a06df770eae9e1dc80753310c9f97d292592977b8def671ee"
@@ -934,9 +964,19 @@
       "sha256": "20797ace4aa34451c2039a8019e9d4e023b093e79017c6fcaf2411019175d96e"
     },
     {
+      "path": "whitegammaApp/whitegammaApp/run_desktop.bat",
+      "bytes": 802,
+      "sha256": "8b94c0eaf09df49ec4694e6ea76e09cbb1b42edb65ce784d01774dfc5e039f37"
+    },
+    {
       "path": "whitegammaApp/whitegammaApp/run_desktop.sh",
       "bytes": 380,
       "sha256": "0475970aace3aa89921439952b675d9b47f53aaa4834d7a4e4bcb751a0f7bbcc"
+    },
+    {
+      "path": "whitegammaApp/whitegammaApp/build_desktop.bat",
+      "bytes": 1501,
+      "sha256": "48c136afa7a0e11849fa6eae23ea337ebca710d76a23a8ebb18f5240e06cec18"
     },
     {
       "path": "whitegammaApp/whitegammaApp/desktop_app.py",
@@ -1409,6 +1449,11 @@
       "sha256": "11193451401be542cb65d32ae9b386772d1e11818080b4a379a73a10e384bcf8"
     },
     {
+      "path": "sdk/ke2_feed.def",
+      "bytes": 258,
+      "sha256": "80b2ba810b102375185df3f3be33877c0f9ab77e8c4aa76513595647c36ac3de"
+    },
+    {
       "path": "sdk/README.md",
       "bytes": 7624,
       "sha256": "910ed1921ddc4895983072c89eccac1e2e52dd7164e36b2f31ebc26699456d60"
@@ -1442,6 +1487,11 @@
       "path": "sdk/cmake/mingw-x64.cmake",
       "bytes": 391,
       "sha256": "f66aa762339e0dacd3ad1dcd301ab1335da54fcc5c6840f411347c4e01d34e15"
+    },
+    {
+      "path": "sdk/cmake/exports.map",
+      "bytes": 35,
+      "sha256": "f709521d4be0ea5b23e2ca4926d565a0bb9cfdb42e164e4c151f5703cb982547"
     },
     {
       "path": "sdk/src/feed_sdk.cpp",
@@ -1655,8 +1705,8 @@
     },
     {
       "path": "scripts/create_public_backup_export.py",
-      "bytes": 7442,
-      "sha256": "8781ad416b6b2ff686f583b75a4d3c5d7a63dca7fda372a3c27d2e5e84075aac"
+      "bytes": 7498,
+      "sha256": "36bcc18730f7915cedb36e7a9114dce1493d8b58c9d4d475d8396b13aa6a4e94"
     },
     {
       "path": "scripts/refresh_market_inputs.ps1",
