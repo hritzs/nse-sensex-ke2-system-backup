@@ -45,7 +45,9 @@ environments and logs. The new backup output container is excluded from itself.
 Git metadata is represented by a bundle and separately captured Git LFS cache.
 Credential-management directories and nonportable browser/profile caches are
 not automatically transferred as functioning sessions or trust identities.
-Symbolic links are recorded instead of blindly activated.
+Symbolic links are recorded instead of blindly activated. The running Windows
+application's instance.lock is explicitly recorded/excluded: a live process lock
+is not recoverable application data and cannot be copied while held.
 
 SQLite backup API copies include committed WAL contents in a consistent main
 database. Paired WAL/SHM files are not copied over that main snapshot during

@@ -670,8 +670,8 @@
     },
     {
       "path": "docs/kt/BACKUP_CONTENTS_AND_RECOVERY.md",
-      "bytes": 7222,
-      "sha256": "cc746cf05caec19e458e81415b67b10dc8321894dabb634580e1dca382c116cd"
+      "bytes": 7392,
+      "sha256": "9e66005348678b563a1c9f2ad7022e65fce82f6a92221fa1318cbd5828314789"
     },
     {
       "path": "docs/kt/OPERATIONS_AND_DEVELOPMENT.md",
@@ -755,8 +755,8 @@
     },
     {
       "path": ".github/workflows/publish-handover-backup.yml",
-      "bytes": 1352,
-      "sha256": "5de73cbbef05a89b4ccde1cd23b5e8e6587895e7297c81ac9c1afb74aa20d1bc"
+      "bytes": 1786,
+      "sha256": "c6680f685bdf3876a16f45764a9d073b5ce6307fccc608fe8d4f4288ea022317"
     },
     {
       "path": "analytics_py/utils.py",
@@ -1575,8 +1575,8 @@
     },
     {
       "path": "scripts/create_complete_backup.py",
-      "bytes": 12637,
-      "sha256": "d6ade8e34d423f7e97991f580cb4103598926cfff83c54bf4814b20fe6526396"
+      "bytes": 12857,
+      "sha256": "fecb525d10730b80a5270de3fe516368976ed000d79bf0dc3c31fd972445eb93"
     },
     {
       "path": "scripts/system_endpoints.py",

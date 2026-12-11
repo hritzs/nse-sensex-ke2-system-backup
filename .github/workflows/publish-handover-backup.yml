@@ -6,6 +6,9 @@ on:
     paths:
       - "releases/handover-20261211/**"
       - ".github/workflows/publish-handover-backup.yml"
+concurrency:
+  group: handover-backup-20261211
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -29,8 +32,18 @@ jobs:
           cd releases/handover-20261211
           cat build-parts/PUBLIC_BUILDS.tar.gz.part* > PUBLIC_BUILDS.tar.gz
           sha256sum --check SHA256SUMS.txt
-          if ! gh release view "$SNAPSHOT_TAG" >/dev/null 2>&1; then
-            gh release create "$SNAPSHOT_TAG" --verify-tag --draft --prerelease --title "System backup and KT - 11 December 2026" --notes-file RELEASE_NOTES.md
-          fi
-          gh release upload "$SNAPSHOT_TAG" PUBLIC_SOURCE.tar.gz PUBLIC_BUILDS.tar.gz KT.tar.gz PUBLIC_EXPORT_MANIFEST.json BUILD_CATALOG.json SHA256SUMS.txt KE2Feed.zip WhiteGamma.exe GammaSimulator.exe --clobber
-          gh release edit "$SNAPSHOT_TAG" --draft=false
+          retry() {
+            for attempt in 1 2 3 4; do
+              if "$@"; then return 0; fi
+              sleep "$((attempt * 5))"
+            done
+            return 1
+          }
+          for attempt in 1 2 3 4; do
+            if gh release view "$SNAPSHOT_TAG" >/dev/null 2>&1; then break; fi
+            if gh release create "$SNAPSHOT_TAG" --verify-tag --draft --prerelease --title "System backup and KT - 11 December 2026" --notes-file RELEASE_NOTES.md; then break; fi
+            sleep "$((attempt * 5))"
+          done
+          gh release view "$SNAPSHOT_TAG" >/dev/null
+          retry gh release upload "$SNAPSHOT_TAG" PUBLIC_SOURCE.tar.gz PUBLIC_BUILDS.tar.gz KT.tar.gz PUBLIC_EXPORT_MANIFEST.json BUILD_CATALOG.json SHA256SUMS.txt KE2Feed.zip WhiteGamma.exe GammaSimulator.exe --clobber
+          retry gh release edit "$SNAPSHOT_TAG" --draft=false

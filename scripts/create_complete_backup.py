@@ -83,6 +83,9 @@ def collect(root,label,excluded,links,windows=False):
         items.append((base,Path(label)/base.relative_to(root),"directory"))
         for name in sorted(files):
             path=base/name;rel=Path(label)/path.relative_to(root)
+            if windows and name=="instance.lock":
+                excluded.append({"path":str(rel),"reason":"Active Windows process lock; nonportable runtime state","bytes":path.stat().st_size})
+                continue
             if path.is_symlink():links.append({"path":str(rel),"target":os.readlink(path)});continue
             try:
                 if not path.is_file():excluded.append({"path":str(rel),"reason":"Non-regular runtime object"});continue
